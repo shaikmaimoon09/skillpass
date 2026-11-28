@@ -1,0 +1,33 @@
+{
+  "name": "skillpass",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SkillPass — Certificate Issuance and Verification Platform",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "dev": "pnpm --parallel -r --filter './apps/*' run dev",
+    "dev:gateway": "pnpm --filter @skillpass/api-gateway dev",
+    "dev:web": "pnpm --filter @skillpass/web dev",
+    "test": "pnpm -r --filter './apps/*' --filter './packages/*' --filter './tests' run test --if-present",
+    "test:unit": "pnpm --filter @skillpass/shared test && pnpm --filter @skillpass/batch-service test && pnpm --filter @skillpass/certificate-service test && pnpm --filter @skillpass/verification-service test",
+    "test:integration": "pnpm --filter @skillpass/tests test",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:create": "node scripts/create-db.mjs",
+    "seed:demo": "pnpm --filter @skillpass/platform seed",
+    "dev:stack": "pnpm --filter @skillpass/platform dev",
+    "demo:verify": "node scripts/demo-verify.mjs",
+    "lint": "pnpm -r run lint --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "exceljs": "^4.4.0",
+    "typescript": "^5.7.3"
+  }
+}

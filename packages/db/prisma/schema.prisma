@@ -1,0 +1,117 @@
+// Prisma models mirror service-owned PostgreSQL schemas.
+// Runtime services currently use the SQL migrations in infra/migrations
+// plus the `pg` driver for explicit transactional outbox control.
+// Prisma remains the typed schema contract for the data model.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["iam", "rules", "batch", "cert", "delivery", "verify", "public"]
+}
+
+model User {
+  id           String   @id @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  roles        String[]
+  centreId     String?  @map("centre_id") @db.Uuid
+  districtId   String?  @map("district_id") @db.Uuid
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+  @@schema("iam")
+}
+
+model CourseRuleVersion {
+  id            String   @id @db.Uuid
+  courseId      String   @map("course_id") @db.Uuid
+  version       Int
+  status        String
+  effectiveFrom DateTime @map("effective_from")
+  definition    Json
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  publishedBy   String?  @map("published_by") @db.Uuid
+  publishedAt   DateTime? @map("published_at")
+
+  @@unique([courseId, version])
+  @@map("course_rule_versions")
+  @@schema("rules")
+}
+
+model Batch {
+  id                  String   @id @db.Uuid
+  centreId            String   @map("centre_id") @db.Uuid
+  districtId          String   @map("district_id") @db.Uuid
+  courseId            String   @map("course_id") @db.Uuid
+  courseCode          String   @map("course_code")
+  state               String
+  version             Int      @default(1)
+  pinnedRuleVersionId String?  @map("pinned_rule_version_id") @db.Uuid
+  pinnedRuleVersion   Int?     @map("pinned_rule_version")
+  candidateCount      Int      @map("candidate_count")
+  qualifyingCount     Int      @map("qualifying_count")
+  requiresQuality     Boolean  @map("requires_quality")
+  createdBy           String   @map("created_by") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@map("batches")
+  @@schema("batch")
+}
+
+model Certificate {
+  id                 String   @id @db.Uuid
+  certificateNumber  String   @unique @map("certificate_number")
+  opaqueReference    String   @unique @map("opaque_reference")
+  batchId            String   @map("batch_id") @db.Uuid
+  batchCandidateId   String   @map("batch_candidate_id") @db.Uuid
+  candidateId        String   @map("candidate_id")
+  courseId           String   @map("course_id") @db.Uuid
+  courseCode         String   @map("course_code")
+  candidateName      String   @map("candidate_name")
+  phone              String
+  status             String
+  issueDate          DateTime? @map("issue_date") @db.Date
+  issuer             String
+  aggregateVersion   Int      @map("aggregate_version")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@map("certificates")
+  @@schema("cert")
+}
+
+model CertificateProjection {
+  certificateId              String   @id @map("certificate_id") @db.Uuid
+  certificateNumber          String   @unique @map("certificate_number")
+  opaqueReference            String   @unique @map("opaque_reference")
+  candidateDisplayName       String   @map("candidate_display_name")
+  courseCode                 String   @map("course_code")
+  issueDate                  DateTime? @map("issue_date") @db.Date
+  issuer                     String
+  status                     String
+  replacedByOpaqueReference  String?  @map("replaced_by_opaque_reference")
+  aggregateVersion           Int      @map("aggregate_version")
+  updatedAt                  DateTime @map("updated_at")
+
+  @@map("certificate_projection")
+  @@schema("verify")
+}
+
+model EventLog {
+  seq          BigInt   @id @default(autoincrement())
+  topic        String
+  partitionKey String   @map("partition_key")
+  eventId      String   @unique @map("event_id") @db.Uuid
+  payload      Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("event_log")
+  @@schema("public")
+}

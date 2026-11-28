@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: SkillPass API
+  version: 1.0.0
+  description: Public and staff APIs for SkillPass certificate issuance and verification.
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: JWT and user
+  /v1/batches/imports/validate:
+    post:
+      summary: Validate spreadsheet without persisting
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Validation report
+  /v1/batches:
+    post:
+      summary: Create batch from spreadsheet (atomic)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        "201": { description: Created }
+        "400": { description: Import invalid — nothing persisted }
+  /v1/batches/{id}/submit:
+    post:
+      summary: Submit batch for district review
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Submitted }
+  /v1/batches/{id}/decisions:
+    post:
+      summary: Record approval/reject/return
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: { enum: [APPROVE, REJECT, RETURN] }
+                reason: { type: string }
+      responses:
+        "200": { description: Decision recorded }
+        "409": { description: Duplicate vote or conflict }
+  /v1/verify/{opaqueReference}:
+    get:
+      summary: Anonymous certificate verification
+      parameters:
+        - in: path
+          name: opaqueReference
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current status (VALID|CANCELLED|REPLACED|NOT_FOUND)
+  /v1/partner/verifications:bulk:
+    post:
+      summary: Bulk verify up to 1000 references
+      parameters:
+        - in: header
+          name: x-api-key
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [references]
+              properties:
+                references:
+                  type: array
+                  maxItems: 1000
+                  items: { type: string }
+      responses:
+        "200": { description: Ordered results }
+        "429": { description: Rate limited }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

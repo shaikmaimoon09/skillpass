@@ -1,0 +1,17 @@
+node_modules
+dist
+data
+.env
+.env.local
+.env.*.local
+*.log
+coverage
+.DS_Store
+.turbo
+*.xlsx~
+package-lock.json
+apps/*/dist
+packages/*/dist
+*.pem
+.idea
+.vscode

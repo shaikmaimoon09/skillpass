@@ -1,0 +1,213 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: skillpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --reserve-memory
+      - 0M
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - INTERNAL://redpanda:9092,EXTERNAL://localhost:19092
+    ports:
+      - "19092:19092"
+
+  minio:
+    # Prefer Docker Hub; if pull fails on your network, app can use STORAGE_DRIVER=local
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: identity
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      JWT_SECRET: skillpass-dev-secret
+      IDENTITY_PORT: 3001
+      SERVICE_NAME: identity-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+
+  rules-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: rules
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      JWT_SECRET: skillpass-dev-secret
+      RULES_PORT: 3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3002:3002"
+
+  batch-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: batch
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      JWT_SECRET: skillpass-dev-secret
+      BATCH_PORT: 3003
+      QUALITY_BATCH_THRESHOLD: 50
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3003:3003"
+
+  certificate-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: certificate
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      JWT_SECRET: skillpass-dev-secret
+      CERTIFICATE_PORT: 3004
+      STORAGE_PATH: /data/certificates
+      PUBLIC_BASE_URL: http://localhost:8080
+    volumes:
+      - certdata:/data/certificates
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3004:3004"
+
+  delivery-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: delivery
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      DELIVERY_PORT: 3005
+      SIMULATOR_URL: http://provider-simulators:3007
+    depends_on:
+      postgres:
+        condition: service_healthy
+      provider-simulators:
+        condition: service_started
+    ports:
+      - "3005:3005"
+
+  verification-service:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: verification
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      VERIFICATION_PORT: 3006
+      IDENTITY_URL: http://identity-service:3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3006:3006"
+
+  provider-simulators:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: simulators
+    environment:
+      SIMULATOR_PORT: 3007
+      DELIVERY_URL: http://delivery-service:3005
+    ports:
+      - "3007:3007"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        SERVICE: gateway
+    environment:
+      GATEWAY_PORT: 8080
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/skillpass
+      IDENTITY_URL: http://identity-service:3001
+      RULES_URL: http://rules-service:3002
+      BATCH_URL: http://batch-service:3003
+      CERTIFICATE_URL: http://certificate-service:3004
+      DELIVERY_URL: http://delivery-service:3005
+      VERIFICATION_URL: http://verification-service:3006
+      SIMULATOR_URL: http://provider-simulators:3007
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "8080:8080"
+    depends_on:
+      - identity-service
+      - rules-service
+      - batch-service
+      - certificate-service
+      - delivery-service
+      - verification-service
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  pgdata:
+  miniodata:
+  certdata:

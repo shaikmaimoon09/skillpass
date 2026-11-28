@@ -1,0 +1,134 @@
+:root {
+  --ink: #14201b;
+  --paper: #f3efe4;
+  --moss: #1f6b4a;
+  --moss-deep: #134833;
+  --sand: #e4dcc8;
+  --clay: #b85c38;
+  --line: rgba(20, 32, 27, 0.12);
+  --ok: #1f6b4a;
+  --bad: #9b2c2c;
+  --warn: #9a6b16;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(31, 107, 74, 0.12), transparent 40%),
+    radial-gradient(circle at 90% 0%, rgba(184, 92, 56, 0.12), transparent 35%),
+    linear-gradient(160deg, #f7f3ea, #ebe4d4 50%, #e7efe8);
+  min-height: 100%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; }
+
+.shell { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+.brand {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.tagline { margin: 0.4rem 0 0; color: rgba(20,32,27,0.72); max-width: 36rem; }
+.nav {
+  display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1.5rem 0 2rem;
+}
+.nav a, .nav button {
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,0.45);
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.nav a.active {
+  background: var(--moss);
+  color: white;
+  border-color: var(--moss-deep);
+}
+.panel {
+  background: rgba(255,255,255,0.55);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  backdrop-filter: blur(8px);
+}
+.grid { display: grid; gap: 1rem; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+label { display: grid; gap: 0.35rem; font-size: 0.92rem; margin-bottom: 0.85rem; }
+input, select, textarea {
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  background: rgba(255,255,255,0.8);
+}
+.btn-primary,
+.btn-ghost,
+.btn-approve,
+.btn-create {
+  border-radius: 0.8rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.btn-ghost { background: transparent; color: var(--ink); }
+
+/* Higher specificity so .nav button does not wash out CTAs */
+button.btn-primary,
+.nav button.btn-primary {
+  background: var(--moss);
+  color: #fff;
+  border-color: var(--moss-deep);
+}
+button.btn-primary:hover,
+.nav button.btn-primary:hover {
+  background: var(--moss-deep);
+}
+
+button.btn-create,
+.nav button.btn-create {
+  background: var(--clay);
+  color: #fff;
+  border-color: #8f4529;
+}
+button.btn-create:hover,
+.nav button.btn-create:hover {
+  background: #8f4529;
+}
+
+button.btn-approve,
+.nav button.btn-approve {
+  background: #0d7a4f;
+  color: #fff;
+  border-color: #065c3a;
+}
+button.btn-approve:hover,
+.nav button.btn-approve:hover {
+  background: #065c3a;
+}
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td {
+  text-align: left; padding: 0.65rem 0.4rem; border-bottom: 1px solid var(--line); font-size: 0.95rem;
+}
+.badge {
+  display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+}
+.badge.VALID, .badge.ok { background: rgba(31,107,74,0.15); color: var(--ok); }
+.badge.CANCELLED, .badge.REJECTED, .badge.bad { background: rgba(155,44,44,0.12); color: var(--bad); }
+.badge.REPLACED, .badge.RETURNED { background: rgba(154,107,22,0.15); color: var(--warn); }
+.badge.DRAFT, .badge.DISTRICT_REVIEW, .badge.STATE_REVIEW, .badge.QUALITY_REVIEW { background: rgba(20,32,27,0.08); }
+.hero {
+  display: grid; gap: 1.5rem; align-items: end;
+  min-height: 42vh; margin-bottom: 1.5rem;
+  background:
+    linear-gradient(120deg, rgba(19,72,51,0.92), rgba(31,107,74,0.75)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 40 40'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.08'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  color: #f7f3ea;
+  border-radius: 1.5rem;
+  padding: 2rem;
+}
+.hero .brand { color: white; }
+.hero .tagline { color: rgba(247,243,234,0.85); }
+.error { color: var(--bad); white-space: pre-wrap; }
+.muted { color: rgba(20,32,27,0.65); font-size: 0.92rem; }
