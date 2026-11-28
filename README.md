@@ -102,9 +102,23 @@ pnpm install
 pnpm db:migrate
 pnpm seed:demo
 # optional infra: docker compose -f docker-compose.infra.yml up -d
+```
+
+**Start backend** (API gateway + all services — terminal 1):
+
+```bash
 pnpm --filter @skillpass/platform dev
+```
+
+Gateway: http://localhost:8080
+
+**Start frontend** (React UI — terminal 2):
+
+```bash
 pnpm --filter @skillpass/web dev
 ```
+
+UI: http://localhost:5173
 
 ### Demo logins
 
