@@ -106,7 +106,16 @@ pnpm --filter @skillpass/platform dev
 pnpm --filter @skillpass/web dev
 ```
 
-Demo password: `Password1!`  
+### Demo logins
+
+| Email | Role | Password |
+|---|---|---|
+| `centre@skillpass.local` | Training centre | `Password1!` |
+| `district1@skillpass.local` | District officer 1 | `Password1!` |
+| `district2@skillpass.local` | District officer 2 | `Password1!` |
+| `quality@skillpass.local` | Quality officer | `Password1!` |
+| `state@skillpass.local` | State officer | `Password1!` |
+
 Partner API key: `sp_demo_partner_key_0001`  
 Sample files: `fixtures/sample-batch.xlsx`, `fixtures/bad-batch.xlsx`
 
